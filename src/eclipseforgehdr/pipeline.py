@@ -637,6 +637,11 @@ def _clipped_mean(frames, kappa):
     else:
         a_, b_ = 0.0, float(np.median(ys)) if ys else 1.0
     var = np.maximum(a_, 0.0) * np.maximum(med, 0.0) + max(b_, 1e-6)
+    # never below the smallest noise measured: bright bins that hold motion as
+    # well as noise tilt the line, its intercept goes negative, and a dark sky
+    # got a sigma of 0.001 (13 real frames of 4498x6742: cut 2512 sigma, 33 % of
+    # frame-pixels rejected; floored: 3.1 sigma, 2.1 %)
+    np.maximum(var, min(ys) if ys else 1e-6, out=var)
     # the deviation of a frame from the median of N frames is not the deviation
     # from the truth: the median itself carries noise, and with few frames that
     # is not negligible. Inflate the threshold by the median's own share.
@@ -993,7 +998,8 @@ MOON_LINK_TOL = 3.0
 #     (2026-12-06).
 # 19: frames kept as their writer registered them are not moved by the corona
 #     re-alignment (2026-12-07).
-STACK_BUILD = 19
+# 20: the clipped mean's variance floored at the smallest noise measured.
+STACK_BUILD = 20
 # The same threshold for the "mixed" setting, which is the user asking for the
 # Moon wherever the corona is thin and the corona only where it is solid. The
 # criterion is the MEASURED coverage of the pair's common corona, not the

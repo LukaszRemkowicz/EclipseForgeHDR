@@ -50,4 +50,15 @@ c_out, _ = P._clipped_mean(clean, 3.0)
 d = float(np.abs(c_out - np.mean(clean, axis=0)).max()) / (30 / np.sqrt(N))
 print(f"clean frames: largest difference from the plain mean {d:.2f} sd")
 assert d < 3.0
+
+# A dark sky beside bright pixels that move from frame to frame: the fitted
+# noise line gets a negative intercept, and without a floor the sky's sigma was
+# 0.001 and 12 % of all frame-pixels were rejected.
+sky = np.zeros((400, 600)); sky[:200, :160] = np.linspace(20, 300, 160)
+moving = [(sky + (sky > 280) * rng.normal(0, 40) + rng.normal(0, 2, sky.shape)).astype(np.float32)
+          for _ in range(N)]
+_, nrej = P._clipped_mean(moving, 3.0)
+share = nrej / (N * sky.size)
+print(f"moving bright strip over a dark sky: {100 * share:.2f} % of frame-pixels rejected")
+assert share < 0.01, "the noise floor collapsed"
 print("ok")
